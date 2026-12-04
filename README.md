@@ -5,9 +5,7 @@
 ## 目录结构
 
 - `.github/workflows/lot-aio-release.yml`：手动 release workflow，通过 `dev.py build:all` 构建并发布资产。
-- `.github/workflows/ci-m1-1-app-api-rs.yml`：M1-1 控制面 CI。
-- `.github/workflows/ci-m1-2-device-api-rs.yml`：M1-2 设备面 CI。
-- `.github/workflows/ci-m0-1-center-and-ops-rs.yml`：M0-1 运行态中心与运维控制台 CI（Rust + `frontend/ops-ui` 前端校验）。
+- `.github/workflows/ci-go-services.yml`：M0-1、M1-1、M1-2 Go 服务、前端契约和 `frontend/ops-ui` 校验。
 - `.github/workflows/ci-m4-1-userApp-taro.yml`：M4-1 客户端 CI（weapp/h5/rn 校验）。
 - `.github/workflows/ci-m2-1-listener-rs.yml`：M2-1 接入层 CI。
 - `.github/workflows/ci-m2-2-archive-query-rs.yml`：M2-2 归档查询层 CI。
@@ -29,9 +27,8 @@
 
 ## 构建方式
 
-- x86_64 job：`script/dev.py build:all`，Rust 服务端 native glibc 构建（CI 用 runner 系统 gcc，兼容 Debian），产出 `dist/linux_x86.tar.zst`。
-- arm64 job：`script/dev.py build:all arm64`，Rust 服务端经 `cargo-zigbuild`（zig）交叉编译为 glibc 动态二进制，产出 `dist/linux_arm64.tar.zst`。
-- 两个 linux job 在 `build:all` 之后继续构建并推送 Docker 镜像到私有 ghcr `ghcr.io/joyanhui/lot-aio`：arm64 先 `docker/setup-qemu-action`，统一 `docker/setup-buildx-action`，`docker login ghcr.io`（`TOKEN_GH`）后 `nix develop` 调用 `script/dev.py build:dockerimage <arch>`（`LOT_IMAGE_PUSH=1`，镜像内二进制为 glibc 动态构建，基础镜像 `debian:trixie-slim`）；`merge-image` job 把两个平台 tag 合并为 `:<release_tag>` 多平台清单，仅正式 tag 追加 `latest`，并强制包可见性为 private。
+- Linux job 运行 `script/dev.py build:all <arch>`，将三套 Go 服务、两套 Rust 服务和 WebUI 打包为相应架构的 `.tar.zst`。Go 静态构建，Rust 使用 `cargo-zigbuild` 构建 glibc 动态二进制。
+- 两个 Linux job 随后调用 `script/dev.py build:dockerimage <arch>`，将服务镜像推送至私有 `ghcr.io/joyanhui/lot-aio`。`merge-image` 合并两个平台标签，仅正式版本附加 `latest`。
 - iOS job（macos）：构建无签名 iOS Simulator `.app`，压缩为 `.app.ipa`（zip 格式，非真机可安装 IPA）。
 
 ## 发布资产
@@ -41,7 +38,7 @@
 - `lotManager-userapp-ios-simulator.app.ipa`
 - 私有 Docker 镜像：`ghcr.io/joyanhui/lot-aio`（`<release_tag>-amd64`/`-arm64` 单平台 tag，`<release_tag>` 多平台清单；仅正式版本 `^v[0-9]+\.[0-9]+\.[0-9]+$` 附加 `latest`；可见性 private）
 
-压缩包内布局：服务二进制与 `m0-1-center-and-ops-rs-single`、`frontend_dist/`、`config/cfg.lot.v3.lua`、`m3/`（固件与分区文件）、`m4-1/`（apk/aab，仅 arm64 包）。运维前端 `frontend/ops-ui` 独立部署，不随压缩包发布。`m3-device/simulator-rs` 模拟器（`m-sim`）为开发工具，不随部署包发布，本地构建与使用见根 README 与 `m3-device/simulator-rs/README.md`。Docker 镜像为独立资产（一个镜像含全部服务，用 `SERVICE_ROLE` 选择服务，详见 `script/README.md`），不再发布各模块独立压缩包，也不再把镜像包作为 release 资产上传。
+服务压缩包包含五套服务二进制、`frontend_dist/` 和 `config/cfg.lot.v3.lua`。运维前端 `frontend/ops-ui` 独立部署，旧设备端和模拟器不再构建发布。Docker 镜像独立发布，使用 `SERVICE_ROLE` 选择服务，详见[构建与部署](../script/README.md)。
 
 ## 与主仓库的关系
 
@@ -57,4 +54,4 @@
 script/dev.py release:tag <tag>
 ```
 
-任意 `v*` 前缀 tag（含模块前缀如 `m1-1-app-api-rs-v*`）统一触发 `build:all`，发布全部资产并推送 ghcr 镜像；只有正式版本 tag（`vX.Y.Z`，无 alpha/rc 等后缀）才会同时打 `latest`。
+`v*` 和在用服务的模块标签（如 `m1-1-app-api-go-v*`）统一触发全量发布；只有正式版本标签（`vX.Y.Z`）才会同时打 `latest`。

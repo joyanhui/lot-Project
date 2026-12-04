@@ -1,0 +1,119 @@
+name: CI Go Services
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "要校验的 lot-aio ref（分支 / tag / commit SHA）"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-go-services-${{ github.event.inputs.source_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_REF: ${{ github.event.inputs.source_ref }}
+    steps:
+      - name: Checkout private workspace
+        uses: actions/checkout@v4
+        with:
+          repository: joyanhui/lot-aio
+          ref: main
+          token: ${{ secrets.TOKEN_GH }}
+          path: workspace
+          fetch-depth: 0
+
+      - name: Switch private workspace to requested ref
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
+            git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
+          fi
+          git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: workspace/m0-1-center-and-ops-go/go.mod
+          cache-dependency-path: workspace/**/go.sum
+
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+
+      - name: Check Go services
+        working-directory: workspace
+        run: script/dev.py check:go
+
+      - name: Check Go service configuration
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          config_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$config_dir"' EXIT
+          mkdir "$config_dir/empty" "$config_dir/invalid"
+          cp cfg.lot.v3.lua "$config_dir/cfg.lot.v3.lua"
+          printf 'return { unknown_module = 1 }\n' > "$config_dir/invalid/cfg.lot.v3.lua"
+          for module in m0-1-center-and-ops-go m1-1-app-api-go m1-2-device-api-go; do
+            script/dev.py "build:$module"
+            binary="dist/go/x86_64/$module"
+            LOT_CFG_DIR="$config_dir" "$binary" --config-check
+            if env -u LOT_CFG_DIR "$binary" --config-check; then exit 1; fi
+            if LOT_CFG_DIR="" "$binary" --config-check; then exit 1; fi
+            if LOT_CFG_DIR="$config_dir/empty" "$binary" --config-check; then exit 1; fi
+            if LOT_CFG_DIR="$config_dir/invalid" "$binary" --config-check; then exit 1; fi
+          done
+
+      - name: Install workspace dependencies
+        working-directory: workspace
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck ops-ui
+        working-directory: workspace/frontend/ops-ui
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm run openapi:gen
+          pnpm run typecheck
+
+      - name: Lint ops-ui
+        working-directory: workspace/frontend/ops-ui
+        shell: bash
+        run: pnpm run lint
+
+      - name: Build ops-ui
+        working-directory: workspace/frontend/ops-ui
+        shell: bash
+        run: pnpm run build
+
+      - name: Check generated API types
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          dist/go/x86_64/m1-1-app-api-go --sync-frontend
+          git diff --exit-code -- \
+            lot-shared-lib/TypeScript/src/generated/error-codes.ts \
+            frontend/web-ui/openapi-frontend.json \
+            frontend/web-ui/src/generated/openapi.ts \
+            frontend/ops-ui/src/generated/openapi-ops.ts
