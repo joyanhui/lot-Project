@@ -5,10 +5,9 @@
 ## 目录结构
 
 - `.github/workflows/lot-aio-release.yml`：手动 release workflow，通过 `dev.py build:all` 构建并发布资产。
-- `.github/workflows/ci-go-services.yml`：M0-1、M1-1、M1-2 Go 服务、前端契约和 `frontend/ops-ui` 校验。
+- `.github/workflows/ci-go-services.yml`：M0-1、M1-1、M1-2、M2-2 Go 服务、前端契约和 `frontend/ops-ui` 校验。
 - `.github/workflows/ci-m4-1-userApp-taro.yml`：M4-1 客户端 CI（weapp/h5/rn 校验）。
 - `.github/workflows/ci-m2-1-listener-rs.yml`：M2-1 接入层 CI。
-- `.github/workflows/ci-m2-2-archive-query-rs.yml`：M2-2 归档查询层 CI。
 - `.gitignore`：发布工程忽略规则。
 
 ## release workflow
@@ -27,7 +26,7 @@
 
 ## 构建方式
 
-- Linux job 运行 `script/dev.py build:all <arch>`，将三套 Go 服务、两套 Rust 服务和 WebUI 打包为相应架构的 `.tar.zst`。Go 静态构建，Rust 使用 `cargo-zigbuild` 构建 glibc 动态二进制。
+- Linux job 运行 `script/dev.py build:all <arch>`，将四套 Go 服务、M2-1 Rust 服务和 WebUI 打包为相应架构的 `.tar.zst`。Go 产物为静态二进制，其中仅 M2-2 通过 Zig 启用 CGO。M2-1 使用 `cargo-zigbuild` 构建 glibc 动态二进制。
 - 两个 Linux job 随后调用 `script/dev.py build:dockerimage <arch>`，将服务镜像推送至私有 `ghcr.io/joyanhui/lot-aio`。`merge-image` 合并两个平台标签，仅正式版本附加 `latest`。
 - iOS job（macos）：构建无签名 iOS Simulator `.app`，压缩为 `.app.ipa`（zip 格式，非真机可安装 IPA）。
 

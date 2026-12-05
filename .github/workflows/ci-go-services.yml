@@ -63,6 +63,11 @@ jobs:
         working-directory: workspace
         run: script/dev.py check:go
 
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
       - name: Check Go service configuration
         working-directory: workspace
         shell: bash
@@ -73,7 +78,7 @@ jobs:
           mkdir "$config_dir/empty" "$config_dir/invalid"
           cp cfg.lot.v3.lua "$config_dir/cfg.lot.v3.lua"
           printf 'return { unknown_module = 1 }\n' > "$config_dir/invalid/cfg.lot.v3.lua"
-          for module in m0-1-center-and-ops-go m1-1-app-api-go m1-2-device-api-go; do
+          for module in m0-1-center-and-ops-go m1-1-app-api-go m1-2-device-api-go m2-2-archive-query-go; do
             script/dev.py "build:$module"
             binary="dist/go/x86_64/$module"
             LOT_CFG_DIR="$config_dir" "$binary" --config-check
