@@ -1,7 +1,7 @@
 {
-  "git_commit_hash": "04535f3d84b6",
-  "bundle_url": "./download/webui-04535f3d84b6.zip",
-  "sha256": "57a54201cffa58a0da0b61d07a74b4c55e29c22e5ced2b1f41ec9c802cd45f53",
-  "size": 255425,
+  "git_commit_hash": "968b8438c4f8",
+  "bundle_url": "./download/webui-968b8438c4f8.zip",
+  "sha256": "422b1d6c727dadccb90cf165157ef991dcc37a158ac402079a7cf4134bb0fdb6",
+  "size": 255423,
   "min_bridge_version": 1
 }
