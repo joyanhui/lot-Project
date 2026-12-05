@@ -37,7 +37,7 @@
 - `lotManager-userapp-ios-simulator.app.ipa`
 - 私有 Docker 镜像：`ghcr.io/joyanhui/lot-aio`（`<release_tag>-amd64`/`-arm64` 单平台 tag，`<release_tag>` 多平台清单；仅正式版本 `^v[0-9]+\.[0-9]+\.[0-9]+$` 附加 `latest`；可见性 private）
 
-服务压缩包包含五套服务二进制、`frontend_dist/` 和 `config/cfg.lot.v3.lua`。运维前端 `frontend/ops-ui` 独立部署，旧设备端和模拟器不再构建发布。Docker 镜像独立发布，使用 `SERVICE_ROLE` 选择服务，详见[构建与部署](../script/README.md)。
+服务压缩包包含五套服务二进制、`frontend_dist/` 和 `config/cfg.lot.v3.lua`。运维前端 `frontend/ops-ui` 独立部署，发布包不包含设备固件。Docker 镜像独立发布，使用 `SERVICE_ROLE` 选择服务，详见[构建与部署](../script/README.md)。
 
 ## 与主仓库的关系
 
