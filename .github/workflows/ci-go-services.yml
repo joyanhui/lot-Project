@@ -88,6 +88,14 @@ jobs:
             if LOT_CFG_DIR="$config_dir/invalid" "$binary" --config-check; then exit 1; fi
           done
 
+      - name: Validate NATS deployment templates
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n script/dev_bash/check-nats.sh
+          python3 -m py_compile deploy/nats/permissions.py
+
       - name: Install workspace dependencies
         working-directory: workspace
         shell: bash

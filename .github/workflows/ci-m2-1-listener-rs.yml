@@ -50,6 +50,12 @@ jobs:
           workspaces: |
             workspace -> target
 
+      - name: Setup Go for NATS interop
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: workspace/go.work
+          cache-dependency-path: workspace/**/go.sum
+
       - name: Validate workspace metadata
         working-directory: workspace
         shell: bash
@@ -72,3 +78,12 @@ jobs:
           mkdir -p /tmp/lot-cfg-invalid
           printf 'return { unknown_module = 1 }\n' > /tmp/lot-cfg-invalid/cfg.lot.v3.lua
           if LOT_CFG_DIR=/tmp/lot-cfg-invalid ./target/debug/m2-1-listener-rs --config-check >/dev/null 2>&1; then echo "invalid config must fail"; exit 1; fi
+
+      - name: Test Rust workspace and NATS interop
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --workspace --locked
+          go install github.com/nats-io/nats-server/v2@v2.12.15
+          PATH="$(go env GOPATH)/bin:$PATH" script/dev.py check:nats
