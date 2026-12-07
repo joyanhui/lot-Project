@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 是否发布到 release
+        description: 是否上传到私有 Release（不影响私有镜像推送）
         default: "true"
         type: choice
         options:
@@ -22,7 +22,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ inputs.release_tag }}
@@ -46,6 +46,11 @@ jobs:
           GH_TOKEN: ${{ secrets.TOKEN_GH }}
         run: |
           set -euo pipefail
+          visibility="$(gh api "repos/${PRIVATE_RELEASE_REPO}" --jq .visibility)"
+          if [[ "$visibility" != private ]]; then
+            echo "::error::Release destination must be private."
+            exit 1
+          fi
           gh release view "${RELEASE_TAG}" -R "${PRIVATE_RELEASE_REPO}" >/dev/null 2>&1 ||
             gh release create "${RELEASE_TAG}" -R "${PRIVATE_RELEASE_REPO}" --title "${RELEASE_TAG}" --notes "" ||
             gh release view "${RELEASE_TAG}" -R "${PRIVATE_RELEASE_REPO}" >/dev/null 2>&1
@@ -62,11 +67,6 @@ jobs:
             output: linux_x86.tar.zst
           - arch: arm64
             output: linux_arm64.tar.zst
-    env:
-      TOKEN_GH: ${{ secrets.TOKEN_GH }}
-      LOT_IMAGE_PUSH: "1"
-      LOT_IMAGE_TAG: ${{ inputs.release_tag }}
-      LOT_IMAGE_USER: ${{ github.repository_owner }}
     steps:
       - name: Checkout lot-aio
         uses: actions/checkout@v4
@@ -100,66 +100,67 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push docker image via dev.py build:dockerimage
+      - name: Build and push private image via dev.py build:dockerimage
         working-directory: workspace
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GH }}
+          TOKEN_GH: ${{ secrets.TOKEN_GH }}
         run: |
-          export LOT_IMAGE_REPOSITORY="ghcr.io/${GITHUB_REPOSITORY_OWNER}/lot-aio"
+          set -euo pipefail
+          owner="${PRIVATE_RELEASE_REPO%/*}"
+          package="${PRIVATE_RELEASE_REPO#*/}"
+          visibility="$(gh api "users/${owner}/packages/container/${package}" --jq .visibility)"
+          if [[ "$visibility" != private ]]; then
+            echo "::error::GHCR package must be private before pushing an image."
+            exit 1
+          fi
+          export LOT_IMAGE_PUSH=1 LOT_IMAGE_TAG="$RELEASE_TAG"
+          export LOT_IMAGE_REPOSITORY="ghcr.io/${PRIVATE_RELEASE_REPO}" LOT_IMAGE_USER="$owner"
           nix develop --command script/dev.py build:dockerimage "${{ matrix.arch }}"
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.arch }}-archive
-          path: workspace/dist/${{ matrix.output }}*
-          if-no-files-found: error
-
-      - name: Upload to private release
+      - name: Upload Linux archive to private release only
         if: ${{ env.PUBLISH_RELEASE == 'true' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.TOKEN_GH }}
         run: |
           set -euo pipefail
+          visibility="$(gh api "repos/${PRIVATE_RELEASE_REPO}" --jq .visibility)"
+          if [[ "$visibility" != private ]]; then
+            echo "::error::Release destination must be private."
+            exit 1
+          fi
           bash workspace/.github/script/gh-release.sh upload \
             "${RELEASE_TAG}" "${PRIVATE_RELEASE_REPO}" \
             workspace/dist/${{ matrix.output }} \
             workspace/dist/${{ matrix.output }}.sha256
 
   merge-image:
-    name: Merge multiarch image and set private visibility
+    name: Merge private multiarch image
     needs: build-linux
     runs-on: ubuntu-latest
-    env:
-      TOKEN_GH: ${{ secrets.TOKEN_GH }}
-      GH_TOKEN: ${{ secrets.TOKEN_GH }}
-      RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
-      - name: Login to GHCR
+      - name: Merge private multiarch manifest
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GH }}
         run: |
           set -euo pipefail
-          echo "${TOKEN_GH}" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
-
-      - name: Merge multiarch manifest
-        shell: bash
-        run: |
-          set -euo pipefail
-          image_repo="ghcr.io/${GITHUB_REPOSITORY_OWNER}/lot-aio"
+          owner="${PRIVATE_RELEASE_REPO%/*}"
+          package="${PRIVATE_RELEASE_REPO#*/}"
+          visibility="$(gh api "users/${owner}/packages/container/${package}" --jq .visibility)"
+          if [[ "$visibility" != private ]]; then
+            echo "::error::GHCR package must be private before pushing a manifest."
+            exit 1
+          fi
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$owner" --password-stdin
+          image_repo="ghcr.io/${PRIVATE_RELEASE_REPO}"
           tags=(-t "${image_repo}:${RELEASE_TAG}")
           if [[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             tags+=(-t "${image_repo}:latest")
           fi
           docker buildx imagetools create "${tags[@]}" "${image_repo}:${RELEASE_TAG}-amd64" "${image_repo}:${RELEASE_TAG}-arm64"
-
-      - name: Set package visibility to private
-        shell: bash
-        run: |
-          set -euo pipefail
-          vis="$(gh api /user/packages/container/lot-aio --jq .visibility)"
-          if [[ "${vis}" != "private" ]]; then
-            gh api -X PATCH /user/packages/container/lot-aio -f visibility=private
-          fi
 
   build-android:
     name: Build RN Android apk/aab
