@@ -94,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n script/dev_bash/check-nats.sh
-          python3 -m py_compile deploy/nats/permissions.py
+          python3 -m py_compile script/nats/permissions.py
 
       - name: Install workspace dependencies
         working-directory: workspace
