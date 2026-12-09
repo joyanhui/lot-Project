@@ -26,13 +26,13 @@
 
 ## 构建方式
 
-- Linux job 运行 `script/dev.py build:all x86_64`，构建四套 Go 服务、M2-1 Rust 服务和 WebUI，产物为 `linux_amd64.tar.zst`。M2-2 和 M2-1 使用最低 glibc 2.35。
+- Linux job 运行 `script/dev.py build:all x86_64`，构建四套 Go 服务、M2-1 Rust 服务和 WebUI，产物为 `linux_amd64.tar.gz`。M2-2 和 M2-1 使用最低 glibc 2.35。
 - Docker 由独立 job 构建并推送 `linux/amd64` 镜像；正式版本同时更新 `latest`。
 - iOS job（macos）：构建无签名 iOS Simulator `.app`，压缩为 `.app.ipa`（zip 格式，非真机可安装 IPA）。
 
 ## 发布资产
 
-- `linux_amd64.tar.zst` + `linux_amd64.tar.zst.sha256`
+- `linux_amd64.tar.gz` + `linux_amd64.tar.gz.sha256`
 - `lotManager-userapp-ios-simulator.app.ipa`
 - 私有 Docker 镜像：`ghcr.io/joyanhui/lot-aio:<release_tag>`（正式版本同时更新 `latest`；可见性 private）
 
