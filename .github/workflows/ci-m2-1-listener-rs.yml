@@ -72,12 +72,15 @@ jobs:
           export LOT_CFG_DIR=/tmp/lot-cfg
           cargo build -p m2-1-listener-rs
           ./target/debug/m2-1-listener-rs --config-check
+          mkdir -p /tmp/lot-cfg-m2-1
+          printf 'return { Common = { Path = { NodeDiff = "/tmp/lot-node-diff" } }, M2_1 = { max_frame_bytes = 261148, max_batch_bytes = 4194304, max_tcp_stream_buffer_bytes = 261148, ingest_channel_capacity = 64, flush_queue_capacity = 128, max_connections = 8192, max_pending_write_bytes = 65536, server = { bind_host = "0.0.0.0", tcp_port_range = "19321" } } }\n' > /tmp/lot-cfg-m2-1/cfg.lot.v3.lua
+          LOT_CFG_DIR=/tmp/lot-cfg-m2-1 ./target/debug/m2-1-listener-rs --config-check
           if env -u LOT_CFG_DIR ./target/debug/m2-1-listener-rs --config-check >/dev/null 2>&1; then echo "missing LOT_CFG_DIR must fail"; exit 1; fi
           if LOT_CFG_DIR="" ./target/debug/m2-1-listener-rs --config-check >/dev/null 2>&1; then echo "empty LOT_CFG_DIR must fail"; exit 1; fi
           if LOT_CFG_DIR=/tmp/lot-cfg-absent ./target/debug/m2-1-listener-rs --config-check >/dev/null 2>&1; then echo "missing config file must fail"; exit 1; fi
           mkdir -p /tmp/lot-cfg-invalid
-          printf 'return { unknown_module = 1 }\n' > /tmp/lot-cfg-invalid/cfg.lot.v3.lua
-          if LOT_CFG_DIR=/tmp/lot-cfg-invalid ./target/debug/m2-1-listener-rs --config-check >/dev/null 2>&1; then echo "invalid config must fail"; exit 1; fi
+          printf 'return { M2_1 = {} }\n' > /tmp/lot-cfg-invalid/cfg.lot.v3.lua
+          if LOT_CFG_DIR=/tmp/lot-cfg-invalid ./target/debug/m2-1-listener-rs --config-check >/dev/null 2>&1; then echo "missing M2_1 config must fail"; exit 1; fi
 
       - name: Test Rust workspace and NATS interop
         working-directory: workspace
