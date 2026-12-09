@@ -5,7 +5,7 @@
 ## 目录结构
 
 - `.github/workflows/lot-aio-release.yml`：手动 release workflow，通过 `dev.py build:all` 构建并发布资产。
-- `.github/workflows/ci-go-services.yml`：M0-1、M1-1、M1-2、M2-2 Go 服务、前端契约和 `frontend/ops-ui` 校验。
+- `.github/workflows/ci-go-services.yml`：后端 Go 服务、前端契约和 `frontend/ops-ui` 校验。
 - `.github/workflows/ci-m4-1-userApp-taro.yml`：M4-1 客户端 CI（weapp/h5/rn 校验）。
 - `.github/workflows/ci-m2-1-listener-rs.yml`：M2-1 接入层 CI。
 - `.gitignore`：发布工程忽略规则。
