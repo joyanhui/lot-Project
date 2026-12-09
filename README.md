@@ -26,18 +26,17 @@
 
 ## 构建方式
 
-- Linux job 运行 `script/dev.py build:all <arch>`，将四套 Go 服务、M2-1 Rust 服务和 WebUI 打包为相应架构的 `.tar.zst`。Go 产物为静态二进制，其中仅 M2-2 通过 Zig 启用 CGO。M2-1 使用 `cargo-zigbuild` 构建 glibc 动态二进制。
-- 两个 Linux job 随后调用 `script/dev.py build:dockerimage <arch>`，将服务镜像推送至私有 `ghcr.io/joyanhui/lot-aio`。`merge-image` 合并两个平台标签，仅正式版本附加 `latest`。
+- Linux job 运行 `script/dev.py build:all x86_64`，构建四套 Go 服务、M2-1 Rust 服务和 WebUI，产物为 `linux_amd64.tar.zst`。M2-2 和 M2-1 使用最低 glibc 2.35。
+- Docker 由独立 job 构建并推送 `linux/amd64` 镜像；正式版本同时更新 `latest`。
 - iOS job（macos）：构建无签名 iOS Simulator `.app`，压缩为 `.app.ipa`（zip 格式，非真机可安装 IPA）。
 
 ## 发布资产
 
-- `linux_x86.tar.zst` + `linux_x86.tar.zst.sha256`
-- `linux_arm64.tar.zst` + `linux_arm64.tar.zst.sha256`
+- `linux_amd64.tar.zst` + `linux_amd64.tar.zst.sha256`
 - `lotManager-userapp-ios-simulator.app.ipa`
-- 私有 Docker 镜像：`ghcr.io/joyanhui/lot-aio`（`<release_tag>-amd64`/`-arm64` 单平台 tag，`<release_tag>` 多平台清单；仅正式版本 `^v[0-9]+\.[0-9]+\.[0-9]+$` 附加 `latest`；可见性 private）
+- 私有 Docker 镜像：`ghcr.io/joyanhui/lot-aio:<release_tag>`（正式版本同时更新 `latest`；可见性 private）
 
-服务压缩包包含五套服务二进制、`frontend_dist/` 和 `config/cfg.lot.v3.lua`。运维前端 `frontend/ops-ui` 独立部署，发布包不包含设备固件。Docker 镜像独立发布，使用 `SERVICE_ROLE` 选择服务，详见[构建与部署](../script/README.md)。
+服务压缩包包含五套服务二进制和 `frontend_dist/`，不包含运行配置。arm64 仅供显式本地构建，不作为正式发布或 Docker 目标。运维前端 `frontend/ops-ui` 独立部署，发布包不包含设备固件。Docker 镜像独立发布，使用 `SERVICE_ROLE` 选择服务，详见[构建与部署](../script/README.md)。
 
 ## 与主仓库的关系
 
