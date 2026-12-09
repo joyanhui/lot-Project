@@ -99,8 +99,8 @@ jobs:
           fi
           bash workspace/.github/script/gh-release.sh upload \
             "${RELEASE_TAG}" "${PRIVATE_RELEASE_REPO}" \
-            workspace/dist/linux_amd64.tar.zst \
-            workspace/dist/linux_amd64.tar.zst.sha256
+            workspace/dist/linux_amd64.tar.gz \
+            workspace/dist/linux_amd64.tar.gz.sha256
 
   build-docker:
     name: Build linux amd64 Docker image
