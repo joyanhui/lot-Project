@@ -117,9 +117,9 @@ jobs:
         run: |
           set -euo pipefail
           dist/go/x86_64/m1-1-app-api-go --sync-frontend
+          python3 script/dev_bash/generate-proto.py --check
           git diff --exit-code -- \
             lot-shared-lib/TypeScript/src/generated/error-codes.ts \
-            frontend/web-ui/openapi-frontend.json \
-            frontend/web-ui/src/generated/openapi.ts \
             frontend/ops-ui/src/generated/openapi-ops.ts \
-            lot-shared-lib/TypeScript/src/generated/proto
+            lot-shared-lib/TypeScript/src/generated/proto \
+            lot-shared-lib/golang/gen
