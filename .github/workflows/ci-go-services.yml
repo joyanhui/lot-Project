@@ -56,6 +56,11 @@ jobs:
           go-version-file: workspace/m0-1-center-and-ops-go/go.mod
           cache-dependency-path: workspace/**/go.sum
 
+      - name: Install workspace dependencies
+        working-directory: workspace
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
       - name: Install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
@@ -88,11 +93,6 @@ jobs:
             if LOT_CFG_DIR="$config_dir/invalid" "$binary" --config-check; then exit 1; fi
           done
 
-      - name: Install workspace dependencies
-        working-directory: workspace
-        shell: bash
-        run: pnpm install --frozen-lockfile
-
       - name: Typecheck ops-ui
         working-directory: workspace/frontend/ops-ui
         shell: bash
@@ -121,4 +121,5 @@ jobs:
             lot-shared-lib/TypeScript/src/generated/error-codes.ts \
             frontend/web-ui/openapi-frontend.json \
             frontend/web-ui/src/generated/openapi.ts \
-            frontend/ops-ui/src/generated/openapi-ops.ts
+            frontend/ops-ui/src/generated/openapi-ops.ts \
+            lot-shared-lib/TypeScript/src/generated/proto
