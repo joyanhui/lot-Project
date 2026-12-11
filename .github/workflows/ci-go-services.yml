@@ -53,7 +53,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: workspace/m0-1-center-and-ops-go/go.mod
+          go-version-file: workspace/backend-core-go/go.mod
           cache-dependency-path: workspace/**/go.sum
 
       - name: Install workspace dependencies
@@ -63,6 +63,22 @@ jobs:
 
       - name: Install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+
+      - name: Setup Buf
+        uses: bufbuild/buf-setup-action@v1
+        with:
+          version: 1.76.0
+
+      - name: Install Protobuf generators
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
+
+      - name: Check generated contracts
+        working-directory: workspace
+        run: |
+          python3 script/dev_bash/generate-proto.py --check
+          python3 script/dev_bash/generate-go-contracts.py --check
 
       - name: Check Go services
         working-directory: workspace
@@ -83,7 +99,7 @@ jobs:
           mkdir "$config_dir/empty" "$config_dir/invalid"
           cp cfg.lot.v3.lua "$config_dir/cfg.lot.v3.lua"
           printf 'return { unknown_module = 1 }\n' > "$config_dir/invalid/cfg.lot.v3.lua"
-          for module in m0-1-center-and-ops-go m1-1-app-api-go m1-2-device-api-go m2-2-archive-query-go; do
+          for module in backend-core-go m2-1-listener-go m2-2-archive-query-go; do
             script/dev.py "build:$module"
             binary="dist/go/x86_64/$module"
             LOT_CFG_DIR="$config_dir" "$binary" --config-check
@@ -98,7 +114,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pnpm run openapi:gen
           pnpm run typecheck
 
       - name: Lint ops-ui
@@ -110,16 +125,3 @@ jobs:
         working-directory: workspace/frontend/ops-ui
         shell: bash
         run: pnpm run build
-
-      - name: Check generated API types
-        working-directory: workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          dist/go/x86_64/m1-1-app-api-go --sync-frontend
-          python3 script/dev_bash/generate-proto.py --check
-          git diff --exit-code -- \
-            lot-shared-lib/TypeScript/src/generated/error-codes.ts \
-            frontend/ops-ui/src/generated/openapi-ops.ts \
-            lot-shared-lib/TypeScript/src/generated/proto \
-            lot-shared-lib/golang/gen
