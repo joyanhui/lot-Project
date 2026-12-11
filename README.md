@@ -6,7 +6,7 @@
 
 - `ci-go-services.yml` 校验共享契约、Go 服务、M2-1 Zig 构建和配置，以及 WebUI 与运维前端。
 - `ci-m4-1-userApp-taro.yml` 校验 M4-1 客户端。`ci-frontend-publish.yml` 构建和发布静态站。
-- M2-1 默认使用 Go 版。Go 版实现、验证和文档完成后，由独立 AI agent 任务对齐 Zig 版。服务 CI 构建两个实现。
+- 服务 CI 构建两个版本。
 
 ## 发布
 
