@@ -52,4 +52,4 @@
 script/dev.py release:tag <tag>
 ```
 
-`v*` 和在用服务的模块标签（如 `m1-1-app-api-go-v*`）统一触发全量发布；只有正式版本标签（`vX.Y.Z`）才会同时打 `latest`。
+`v*` 和在用服务的模块标签（如 `backend-core-go-v*`）统一触发全量发布；只有正式版本标签（`vX.Y.Z`）才会同时打 `latest`。
