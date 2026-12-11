@@ -1,4 +1,4 @@
-name: CI Go Services
+name: CI Services and M2-1 Listeners
 
 on:
   workflow_dispatch:
@@ -82,16 +82,17 @@ jobs:
           cd lot-shared-lib/proto
           buf lint
 
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
       - name: Check Go services
         working-directory: workspace
         run: script/dev.py check:go
 
-      - name: Setup Zig
-        uses: mlugg/setup-zig@v2
-        with:
-          version: 0.16.0
-
       - name: Check Go service configuration
+        if: ${{ success() || failure() }}
         working-directory: workspace
         shell: bash
         run: |
@@ -139,3 +140,54 @@ jobs:
         working-directory: workspace/frontend/ops-ui
         shell: bash
         run: pnpm run build
+
+  verify-zig-listener:
+    runs-on: ubuntu-24.04
+    env:
+      SOURCE_REF: ${{ github.event.inputs.source_ref }}
+    steps:
+      - name: Checkout private workspace
+        uses: actions/checkout@v4
+        with:
+          repository: joyanhui/lot-aio
+          ref: main
+          token: ${{ secrets.TOKEN_GH }}
+          path: workspace
+          fetch-depth: 0
+
+      - name: Switch private workspace to requested ref
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
+            git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
+          fi
+          git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
+
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Install Zig listener development packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config patchelf liblua5.4-dev libcurl4-openssl-dev libzstd-dev
+
+      - name: Build and check Zig listener configuration
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          config_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$config_dir"' EXIT
+          mkdir "$config_dir/empty" "$config_dir/invalid"
+          printf 'return { unknown_module = 1 }\n' > "$config_dir/invalid/cfg.lot.v3.lua"
+          script/dev.py build:m2-1-listener-zig
+          binary=dist/zig/x86_64/m2-1-listener-zig
+          LOT_CFG_DIR="$PWD" "$binary" --config-check
+          if env -u LOT_CFG_DIR "$binary" --config-check; then exit 1; fi
+          if LOT_CFG_DIR="" "$binary" --config-check; then exit 1; fi
+          if LOT_CFG_DIR="$config_dir/empty" "$binary" --config-check; then exit 1; fi
+          if LOT_CFG_DIR="$config_dir/invalid" "$binary" --config-check; then exit 1; fi

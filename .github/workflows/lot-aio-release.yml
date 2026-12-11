@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 是否上传到私有 Release（不影响私有镜像推送）
+        description: 是否上传到私有 Release
         default: "true"
         type: choice
         options:
@@ -58,7 +58,7 @@ jobs:
   build-linux:
     name: Build linux amd64
     needs: prepare-private-release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout lot-aio
         uses: actions/checkout@v4
@@ -77,13 +77,50 @@ jobs:
           git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
           git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
 
-      - name: Install Nix
-        uses: cachix/install-nix-action@v30
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: workspace/backend-core-go/go.mod
+          cache-dependency-path: workspace/**/go.sum
+
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Install Linux library development packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config patchelf liblua5.4-dev libcurl4-openssl-dev libzstd-dev
 
       - name: Build via dev.py build:all
         working-directory: workspace
         shell: bash
-        run: nix develop --command script/dev.py build:all x86_64
+        run: script/dev.py build:all x86_64
+
+      - name: Verify Linux archive
+        working-directory: workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          release_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$release_dir"' EXIT
+          (cd dist && sha256sum --check linux_amd64.tar.gz.sha256)
+          tar -xzf dist/linux_amd64.tar.gz -C "$release_dir"
+          for listener in go zig; do
+            LOT_CFG_DIR="$root" "$release_dir/m2-1-listener-$listener" --config-check
+          done
 
       - name: Upload Linux archive to private release only
         if: ${{ env.PUBLISH_RELEASE == 'true' }}
@@ -101,54 +138,6 @@ jobs:
             "${RELEASE_TAG}" "${PRIVATE_RELEASE_REPO}" \
             workspace/dist/linux_amd64.tar.gz \
             workspace/dist/linux_amd64.tar.gz.sha256
-
-  build-docker:
-    name: Build linux amd64 Docker image
-    needs: prepare-private-release
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout lot-aio
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ env.PRIVATE_RELEASE_REPO }}
-          ref: main
-          token: ${{ secrets.TOKEN_GH }}
-          path: workspace
-          fetch-depth: 0
-
-      - name: Switch to requested source ref
-        working-directory: workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
-          git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
-
-      - name: Install Nix
-        uses: cachix/install-nix-action@v30
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push private amd64 image via dev.py
-        working-directory: workspace
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.TOKEN_GH }}
-          TOKEN_GH: ${{ secrets.TOKEN_GH }}
-        run: |
-          set -euo pipefail
-          owner="${PRIVATE_RELEASE_REPO%/*}"
-          package="${PRIVATE_RELEASE_REPO#*/}"
-          visibility="$(gh api "users/${owner}/packages/container/${package}" --jq .visibility)"
-          if [[ "$visibility" != private ]]; then
-            echo "::error::GHCR package must be private before pushing an image."
-            exit 1
-          fi
-          export LOT_IMAGE_PUSH=1 LOT_IMAGE_TAG="$RELEASE_TAG"
-          export LOT_IMAGE_REPOSITORY="ghcr.io/${PRIVATE_RELEASE_REPO}" LOT_IMAGE_USER="$owner"
-          if [[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then export LOT_IMAGE_LATEST=1; fi
-          nix develop --command script/dev.py build:dockerimage x86_64
 
   build-android:
     name: Build RN Android APK

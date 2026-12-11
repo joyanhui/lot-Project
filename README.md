@@ -1,55 +1,17 @@
 # lot-Project
 
-`lot-Project` 是发布与 CI 工程目录，核心入口是 `.github/workflows/lot-aio-release.yml`。该目录用于从私有源码仓库 `joyanhui/lot-aio` 拉取源码，在 nix 开发环境中构建全部产物并发布压缩包资产与私有 ghcr 镜像。
+本目录提供 lot-aio 的 CI 与发布工作流。根工作流将本目录同步到公开的 `joyanhui/lot-Project`，并通过 `source_ref` 指定私有源码仓库 `joyanhui/lot-aio` 的构建版本。
 
-## 目录结构
+## CI
 
-- `.github/workflows/lot-aio-release.yml`：手动 release workflow，通过 `dev.py build:all` 构建并发布资产。
-- `.github/workflows/ci-go-services.yml`：后端 Go 服务、前端契约和 `frontend/ops-ui` 校验。
-- `.github/workflows/ci-m4-1-userApp-taro.yml`：M4-1 客户端 CI（weapp/h5/rn 校验）。
-- `.github/workflows/ci-go-services.yml`：Backend Core、M2-1 Go、M2-2 与共享 Go 服务 CI。
-- `.gitignore`：发布工程忽略规则。
+- `ci-go-services.yml` 校验共享契约、Go 服务、M2-1 Zig 构建和配置，以及 WebUI 与运维前端。
+- `ci-m4-1-userApp-taro.yml` 校验 M4-1 客户端。`ci-frontend-publish.yml` 构建和发布静态站。
+- M2-1 默认使用 Go 版。Go 版实现、验证和文档完成后，由独立 AI agent 任务对齐 Zig 版。服务 CI 构建两个实现。
 
-## release workflow
+## 发布
 
-入口：`.github/workflows/lot-aio-release.yml`
-
-输入参数：
-
-- `publish_release`：是否发布到 release。
-- `release_tag`：发布 tag。
-- `source_ref`：源码 ref，通常是分支、tag 或 commit。
-
-私有仓库拉取凭据：GitHub Actions secret `TOKEN_GH`。
-
-构建环境统一复用私有仓库的 `flake.nix` / `flake_pkgs_let.nix` / `flake.lock`（`cachix/install-nix-action` + `nix develop`），不在 runner 上手写依赖；仅 iOS job 因 macOS 无法使用 linux flake 而保留原生步骤。
-
-## 构建方式
-
-- Linux job 运行 `script/dev.py build:all x86_64`，构建四套 Go 服务、M2-1 Rust 服务和 WebUI，产物为 `linux_amd64.tar.gz`。M2-2 和 M2-1 使用最低 glibc 2.35。
-- Docker 由独立 job 构建并推送 `linux/amd64` 镜像；正式版本同时更新 `latest`。
-- iOS job（macos）：构建无签名 iOS Simulator `.app`，压缩为 `.app.ipa`（zip 格式，非真机可安装 IPA）。
-
-## 发布资产
-
-- `linux_amd64.tar.gz` + `linux_amd64.tar.gz.sha256`
-- `lotManager-userapp-ios-simulator.app.ipa`
-- 私有 Docker 镜像：`ghcr.io/joyanhui/lot-aio:<release_tag>`（正式版本同时更新 `latest`；可见性 private）
-
-服务压缩包包含五套服务二进制和 `frontend_dist/`，不包含运行配置。arm64 仅供显式本地构建，不作为正式发布或 Docker 目标。运维前端 `frontend/ops-ui` 独立部署，发布包不包含设备固件。Docker 镜像独立发布，使用 `SERVICE_ROLE` 选择服务，详见[构建与部署](../script/README.md)。
-
-## 与主仓库的关系
-
-- 主仓库源码来源：`https://github.com/joyanhui/lot-aio`。
-- 主仓库触发链路：`.github/workflows/trigger-lot-project-release.yml` → `lot-Project/.github/workflows/lot-aio-release.yml`。
-- 发布资产最终上传回 `joyanhui/lot-aio` 的目标 release；Docker 镜像推送到私有 ghcr `ghcr.io/joyanhui/lot-aio`，供远端 docker-compose 部署拉取。
-
-## 使用方式
-
-手动触发 release：在仓库根目录执行 `release-tag` 命令，创建并推送 tag 即可通过 `.github/workflows/trigger-lot-project-release.yml` 自动调度 release workflow。
-
-```bash
-script/dev.py release:tag <tag>
-```
-
-`v*` 和在用服务的模块标签（如 `backend-core-go-v*`）统一触发全量发布；只有正式版本标签（`vX.Y.Z`）才会同时打 `latest`。
+- `lot-aio-release.yml` 从 `source_ref` 构建，使用 `release_tag` 标识版本。`publish_release` 控制是否上传私有 Release，源码访问及发布凭据由 `TOKEN_GH` 提供。
+- Linux job 在 Ubuntu 24.04 运行 `script/dev.py build:all x86_64`，检查 SHA-256 并启动解包后的 Go 版与 Zig 版 listener 执行配置校验。
+- 私有仓库 `joyanhui/lot-aio` 的 Release 接收 `linux_amd64.tar.gz` 和校验文件。包内含 Backend Core、M2-1 Go、M2-1 Zig、M2-2、WebUI 和数据库迁移工具与 SQL。运行配置由部署方提供。`arm64` 可本地构建。
+- Android APK 和 iOS Simulator `.app.ipa` 使用各自平台的构建流程。运维前端通过独立静态站工作流发布。
+- `script/dev.py release:tag <tag>` 创建并推送发行标签。`v*` 和服务模块标签由根发布工作流分发，统一触发全量发布。
