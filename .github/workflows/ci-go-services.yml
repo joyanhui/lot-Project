@@ -79,6 +79,8 @@ jobs:
         run: |
           python3 script/dev_bash/generate-proto.py --check
           python3 script/dev_bash/generate-go-contracts.py --check
+          cd lot-shared-lib/proto
+          buf lint
 
       - name: Check Go services
         working-directory: workspace
@@ -108,6 +110,18 @@ jobs:
             if LOT_CFG_DIR="$config_dir/empty" "$binary" --config-check; then exit 1; fi
             if LOT_CFG_DIR="$config_dir/invalid" "$binary" --config-check; then exit 1; fi
           done
+
+      - name: Typecheck web-ui
+        working-directory: workspace/frontend/web-ui
+        run: pnpm run typecheck
+
+      - name: Lint web-ui
+        working-directory: workspace/frontend/web-ui
+        run: pnpm run lint
+
+      - name: Build web-ui
+        working-directory: workspace/frontend/web-ui
+        run: pnpm run build
 
       - name: Typecheck ops-ui
         working-directory: workspace/frontend/ops-ui
