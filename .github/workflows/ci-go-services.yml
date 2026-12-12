@@ -1,3 +1,5 @@
+# 设备线协议分工：控制面（入口发现后的注册、配置拉取、节点分配、告警、升级）使用 HTTP + UMP；
+# 遥测面使用 M2-1 的 TCP + UMP。本工作流校验共享 UMP 包、Backend Core 与两个 M2-1 实现。
 name: CI Services and M2-1 Listeners
 
 on:
