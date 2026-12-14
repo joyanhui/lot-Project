@@ -76,9 +76,9 @@ jobs:
       - name: Check generated contracts
         working-directory: workspace
         run: |
-          python3 script/dev_bash/generate-proto.py --check
-          python3 script/dev_bash/generate-go-contracts.py --check
-          python3 script/dev_bash/generate-go-config-schema.py --check
+          script/dev.py gen:proto --check
+          script/dev.py gen:contracts --check
+          script/dev.py gen:config-schema --check
           cd lot-shared-lib/proto
           buf lint
 

@@ -93,10 +93,10 @@ jobs:
           go-version-file: workspace/m0-platform-go/go.mod
           cache-dependency-path: workspace/**/go.sum
 
-      - name: Build via dev.py build:all
+      - name: Build via dev.py build:package
         working-directory: workspace
         shell: bash
-        run: script/dev.py build:all x86_64
+        run: script/dev.py build:package x86_64
 
       - name: Verify Linux archive
         working-directory: workspace
@@ -193,7 +193,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash script/dev_bash/build/build-rn.sh android
+          script/dev.py build:taro android
           mkdir -p /tmp/release
           shopt -s nullglob
           apks=(m4-1-userApp/app-taro/android/app/build/outputs/apk/release/*.apk)
@@ -267,7 +267,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash script/dev_bash/build/build-rn.sh ios
+          script/dev.py build:taro ios
           app_path="$(find m4-1-userApp/app-taro/ios/build/DerivedData -type d -name '*.app' | head -1)"
           test -n "${app_path}"
           mkdir -p /tmp/release
