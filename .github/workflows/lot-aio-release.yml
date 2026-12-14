@@ -90,18 +90,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: workspace/backend-core-go/go.mod
+          go-version-file: workspace/m0-platform-go/go.mod
           cache-dependency-path: workspace/**/go.sum
-
-      - name: Set up Zig
-        uses: mlugg/setup-zig@v2
-        with:
-          version: 0.17.1
-
-      - name: Install Linux library development packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config patchelf liblua5.4-dev libcurl4-openssl-dev libzstd-dev
 
       - name: Build via dev.py build:all
         working-directory: workspace
@@ -118,8 +108,8 @@ jobs:
           trap 'rm -rf -- "$release_dir"' EXIT
           (cd dist && sha256sum --check linux_amd64.tar.gz.sha256)
           tar -xzf dist/linux_amd64.tar.gz -C "$release_dir"
-          for listener in go zig; do
-            LOT_CFG_DIR="$root" "$release_dir/m2-1-listener-$listener" --config-check
+          for module in m0-platform-go m2-1-listener-go m2-2-archive-query-go; do
+            LOT_CFG_DIR="$root" "$release_dir/$module" --config-check
           done
 
       - name: Upload Linux archive to private release only

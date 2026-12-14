@@ -1,5 +1,5 @@
 # 设备线协议分工：控制面（入口发现后的注册、配置拉取、节点分配、告警、升级）使用 HTTP + UMP；
-# 遥测面使用 M2-1 的 TCP + UMP。本工作流校验共享 UMP 包、Backend Core 与两个 M2-1 实现。
+# 遥测面使用 M2-1 的 TCP + UMP。本工作流校验共享 UMP 包、M0 Platform 与 M2-1 listener。
 name: CI Services and M2-1 Listeners
 
 on:
@@ -55,7 +55,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: workspace/backend-core-go/go.mod
+          go-version-file: workspace/m0-platform-go/go.mod
           cache-dependency-path: workspace/**/go.sum
 
       - name: Install workspace dependencies
@@ -84,11 +84,6 @@ jobs:
           cd lot-shared-lib/proto
           buf lint
 
-      - name: Set up Zig
-        uses: mlugg/setup-zig@v2
-        with:
-          version: 0.17.1
-
       - name: Check Go services
         working-directory: workspace
         run: script/dev.py check:go
@@ -104,7 +99,7 @@ jobs:
           mkdir "$config_dir/empty" "$config_dir/invalid"
           cp cfg.lot.v3.lua "$config_dir/cfg.lot.v3.lua"
           printf 'return { unknown_module = 1 }\n' > "$config_dir/invalid/cfg.lot.v3.lua"
-          for module in backend-core-go m2-1-listener-go m2-2-archive-query-go; do
+          for module in m0-platform-go m2-1-listener-go m2-2-archive-query-go; do
             script/dev.py "build:$module"
             binary="dist/go/x86_64/$module"
             LOT_CFG_DIR="$config_dir" "$binary" --config-check
@@ -142,54 +137,3 @@ jobs:
         working-directory: workspace/frontend/ops-ui
         shell: bash
         run: pnpm run build
-
-  verify-zig-listener:
-    runs-on: ubuntu-24.04
-    env:
-      SOURCE_REF: ${{ github.event.inputs.source_ref }}
-    steps:
-      - name: Checkout private workspace
-        uses: actions/checkout@v4
-        with:
-          repository: joyanhui/lot-aio
-          ref: main
-          token: ${{ secrets.TOKEN_GH }}
-          path: workspace
-          fetch-depth: 0
-
-      - name: Switch private workspace to requested ref
-        working-directory: workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
-            git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
-          fi
-          git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
-
-      - name: Set up Zig
-        uses: mlugg/setup-zig@v2
-        with:
-          version: 0.17.1
-
-      - name: Install Zig listener development packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config patchelf liblua5.4-dev libcurl4-openssl-dev libzstd-dev
-
-      - name: Build and check Zig listener configuration
-        working-directory: workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          config_dir="$(mktemp -d)"
-          trap 'rm -rf -- "$config_dir"' EXIT
-          mkdir "$config_dir/empty" "$config_dir/invalid"
-          printf 'return { unknown_module = 1 }\n' > "$config_dir/invalid/cfg.lot.v3.lua"
-          script/dev.py build:m2-1-listener-zig
-          binary=dist/zig/x86_64/m2-1-listener-zig
-          LOT_CFG_DIR="$PWD" "$binary" --config-check
-          if env -u LOT_CFG_DIR "$binary" --config-check; then exit 1; fi
-          if LOT_CFG_DIR="" "$binary" --config-check; then exit 1; fi
-          if LOT_CFG_DIR="$config_dir/empty" "$binary" --config-check; then exit 1; fi
-          if LOT_CFG_DIR="$config_dir/invalid" "$binary" --config-check; then exit 1; fi
