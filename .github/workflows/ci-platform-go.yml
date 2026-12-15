@@ -44,7 +44,7 @@ jobs:
       - name: Check shared business error codes
         run: script/dev.py gen:contracts --check
 
-      - name: Test Go services
+      - name: Test platform, shared library and device simulator
         env:
           CGO_ENABLED: "1"
         run: >-
