@@ -1,6 +1,4 @@
-# 设备线协议分工：控制面（入口发现后的注册、配置拉取、节点分配、告警、升级）使用 HTTP + UMP；
-# 遥测面使用 M2-1 的 TCP + UMP。本工作流校验共享 UMP 包、M0 Platform 与 M2-1 listener。
-name: CI Services and M2-1 Listeners
+name: CI Platform and Device Simulator
 
 on:
   workflow_dispatch:
@@ -14,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-go-services-${{ inputs.source_ref || 'main' }}
+  group: ci-platform-go-${{ inputs.source_ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -32,6 +30,10 @@ jobs:
           token: ${{ secrets.TOKEN_GH }}
           path: workspace
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/inlet管理/
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -48,4 +50,4 @@ jobs:
         run: >-
           go test -mod=readonly -tags go_json -timeout=2m
           ./lot-shared-lib/golang/... ./m0-platform-go/...
-          ./m2-1-listener-go/... ./m2-2-archive-query-go/...
+          ./m3-ch32/dev-sim-only-client/...

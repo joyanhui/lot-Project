@@ -42,6 +42,10 @@ jobs:
           token: ${{ secrets.TOKEN_GH }}
           path: workspace
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/inlet管理/
 
       - name: Setup Node
         uses: actions/setup-node@v4
