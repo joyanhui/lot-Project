@@ -4,13 +4,14 @@
 
 ## CI
 
-- `ci-go-services.yml` 校验共享契约、Go 服务及其配置，以及 WebUI 与运维前端。
-- `ci-m4-1-userApp-taro.yml` 校验 M4-1 客户端。`ci-frontend-publish.yml` 构建和发布静态站。
+- 主仓库 `main` 的 CI 先同步公开工作流，再按改动分发；同仓 PR 使用公开仓库 `main` 上的工作流，只触发检查。
+- `ci-go-services.yml` 检查 Go/TS 业务错误码是否一致，并用宿主 C 编译器运行共享库和三个 Go 服务的测试。完整 Protobuf 生成物可用 `script/dev.py gen:proto --check` 单独检查。
+- `ci-m4-1-userApp-taro.yml` 检查 M4-1 类型和微信小程序构建。`ci-frontend-publish.yml` 构建 WebUI 和运维前端；PR 只构建，`main` 推送才自动发布。
 
 ## 发布
 
-- `lot-aio-release.yml` 从 `source_ref` 构建，使用 `release_tag` 标识版本。`publish_release` 控制是否上传私有 Release，源码访问及发布凭据由 `TOKEN_GH` 提供。
-- Linux job 在 Ubuntu 24.04 运行 `script/dev.py build:package x86_64`，检查 SHA-256 并对解包后的三个 Go 服务执行配置校验。
+- `lot-aio-release.yml` 必须在公开仓库启用。从 `source_ref` 构建，`release_tag` 标识版本；`publish_release` 控制是否上传私有 Release，发布 tag 须已存在。源码访问及发布凭据由 `TOKEN_GH` 提供。
+- Linux job 在 Ubuntu 24.04 安装 Zig C 工具链，运行 `script/dev.py build:package x86_64`（含三个 Go 服务的配置校验），再检查压缩包的 SHA-256。
 - 私有仓库 `joyanhui/lot-aio` 的 Release 接收 `linux_amd64.tar.gz` 和校验文件。包内含 M0 Platform、M2-1、M2-2 三个 Go 服务、WebUI 静态文件、数据库迁移工具与 SQL。运行配置由部署方提供。`arm64` 可本地构建。
 - Android APK 和 iOS Simulator `.app.ipa` 使用各自平台的构建流程。运维前端通过独立静态站工作流发布。
-- `script/dev.py release:tag <tag>` 创建并推送发行标签。`v*` 和服务模块标签由根发布工作流分发，统一触发全量发布。
+- `script/dev.py release:tag <tag>` 创建并推送发行标签。`v*` 和服务模块标签由根发布工作流分发，统一触发全量发布。手动运行根发布工作流只验证构建，不创建 Release 或上传产物。

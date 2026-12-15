@@ -15,9 +15,13 @@ on:
         description: "目标分支（GitHub Pages source）"
         required: false
         default: "dist-frontend"
+      publish:
+        description: "推送到 Pages 分支；关闭时只构建"
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-frontend-publish-${{ github.event.inputs.source_ref || github.run_id }}
@@ -27,7 +31,6 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      SOURCE_REF: ${{ github.event.inputs.source_ref || 'main' }}
       TARGET_REPO: ${{ github.event.inputs.target_repo || 'joyanhui/lot-Project' }}
       BRANCH: ${{ github.event.inputs.branch || 'dist-frontend' }}
     steps:
@@ -35,20 +38,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: joyanhui/lot-aio
-          ref: main
+          ref: ${{ inputs.source_ref || 'main' }}
           token: ${{ secrets.TOKEN_GH }}
           path: workspace
-          fetch-depth: 0
-
-      - name: Switch private workspace to requested ref
-        working-directory: workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
-            git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
-          fi
-          git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -58,7 +51,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 11.21.0
+          package_json_file: workspace/package.json
 
       - name: Install workspace dependencies
         working-directory: workspace
@@ -69,8 +62,8 @@ jobs:
         working-directory: workspace
         shell: bash
         env:
-          GIT_TOKEN: ${{ secrets.TOKEN_GH }}
-          SOURCE_REF: ${{ env.SOURCE_REF }}
+          GIT_TOKEN: ${{ inputs.publish && secrets.TOKEN_GH || '' }}
+          SKIP_PUSH: ${{ inputs.publish && '0' || '1' }}
         run: |
           set -euo pipefail
           # resolve the full commit for the requested source ref

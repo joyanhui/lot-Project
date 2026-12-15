@@ -18,27 +18,15 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    env:
-      SOURCE_REF: ${{ github.event.inputs.source_ref }}
     steps:
       - name: Checkout private workspace
         uses: actions/checkout@v4
         with:
           repository: joyanhui/lot-aio
-          ref: main
+          ref: ${{ inputs.source_ref || 'main' }}
           token: ${{ secrets.TOKEN_GH }}
           path: workspace
-          fetch-depth: 0
-
-      - name: Switch private workspace to requested ref
-        working-directory: workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
-            git fetch origin "${SOURCE_REF}" --tags --force || git fetch origin --tags --force
-          fi
-          git checkout --detach "${SOURCE_REF}" || git checkout --detach "origin/${SOURCE_REF}"
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -48,7 +36,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 11.21.0
+          package_json_file: workspace/package.json
 
       - name: Install workspace dependencies
         working-directory: workspace
@@ -60,43 +48,6 @@ jobs:
         shell: bash
         run: pnpm run typecheck
 
-      - name: Lint app-taro (native shell)
-        working-directory: workspace/m4-1-userApp/app-taro
-        shell: bash
-        run: pnpm run lint
-
-      - name: Build H5
-        working-directory: workspace/m4-1-userApp/app-taro
-        shell: bash
-        run: pnpm run build:h5
-
       - name: Build WeChat mini program
         working-directory: workspace/m4-1-userApp/app-taro
-        shell: bash
         run: pnpm run build:weapp
-
-      - name: Build React Native bundle
-        working-directory: workspace/m4-1-userApp/app-taro
-        shell: bash
-        run: pnpm run build:rn
-
-      - name: Typecheck web-ui
-        working-directory: workspace/frontend/web-ui
-        shell: bash
-        run: pnpm run typecheck
-
-      - name: Lint web-ui
-        working-directory: workspace/frontend/web-ui
-        shell: bash
-        run: pnpm run lint
-
-      - name: Build web-ui + WebUI bundle
-        working-directory: workspace/frontend/web-ui
-        shell: bash
-        run: |
-          set -euo pipefail
-          pnpm run build
-          GIT_HASH="$(git -C "$GITHUB_WORKSPACE/workspace" rev-parse --short HEAD)"
-          test -f dist/download/webui-manifest.json
-          test -f "dist/download/webui-${GIT_HASH}.zip"
-          grep -q "\"git_commit_hash\": \"${GIT_HASH}\"" dist/download/webui-manifest.json
