@@ -46,7 +46,7 @@ jobs:
 
       - name: Test platform, shared library and device simulator
         env:
-          CGO_ENABLED: "1"
+          CGO_ENABLED: "0"
         run: >-
           go test -mod=readonly -tags go_json -timeout=2m
           ./lot-shared-lib/golang/... ./m0-platform-go/...

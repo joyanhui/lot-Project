@@ -86,11 +86,6 @@ jobs:
           go-version-file: workspace/go.work
           cache-dependency-path: workspace/**/go.sum
 
-      - name: Set up Zig C compiler for SQLite
-        uses: mlugg/setup-zig@v2.2.1
-        with:
-          version: "0.17.1"
-
       - name: Build via dev.py build:package
         working-directory: workspace
         shell: bash
