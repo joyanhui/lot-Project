@@ -73,12 +73,12 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: workspace/frontend/.tool-versions
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
-          package_json_file: workspace/package.json
+          package_json_file: workspace/frontend/package.json
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -110,7 +110,7 @@ jobs:
     needs: prepare-private-release
     runs-on: ubuntu-latest
     env:
-      OUTPUT_NAME: lotManager-userapp-android
+      OUTPUT_NAME: userapp-shell-taro-android
       RN_ARCHES: arm64-v8a
       LOT_ANDROID_SIGNING_REQUIRED: "1"
     steps:
@@ -130,12 +130,12 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: workspace/frontend/.tool-versions
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
-          package_json_file: workspace/package.json
+          package_json_file: workspace/frontend/package.json
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -154,14 +154,14 @@ jobs:
 
       - name: Build RN Android APK
         working-directory: workspace
-        run: script/dev.py build:taro android
+        run: script/dev.py build:userapp-shell-taro android
 
       - name: Upload artifact
         if: ${{ env.PUBLISH_RELEASE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.OUTPUT_NAME }}
-          path: workspace/m4-1-userApp/app-taro/android/app/build/outputs/apk/release/*.apk
+          path: workspace/frontend/userapp-shell-taro/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Upload to private release
@@ -172,7 +172,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          apks=(m4-1-userApp/app-taro/android/app/build/outputs/apk/release/*.apk)
+          apks=(frontend/userapp-shell-taro/android/app/build/outputs/apk/release/*.apk)
           ((${#apks[@]} > 0))
           bash .github/script/gh-release.sh upload "$RELEASE_TAG" "$PRIVATE_RELEASE_REPO" "${apks[@]}"
 
@@ -181,7 +181,7 @@ jobs:
     needs: prepare-private-release
     runs-on: macos-latest
     env:
-      OUTPUT_NAME: lotManager-userapp-ios-simulator.app.ipa
+      OUTPUT_NAME: userapp-shell-taro-ios-simulator.app.ipa
     steps:
       - name: Checkout lot-aio
         uses: actions/checkout@v4
@@ -199,20 +199,20 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: workspace/frontend/.tool-versions
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
-          package_json_file: workspace/package.json
+          package_json_file: workspace/frontend/package.json
 
       - name: Build RN iOS simulator app and package ipa
         working-directory: workspace
         shell: bash
         run: |
           set -euo pipefail
-          script/dev.py build:taro ios
-          app_path=m4-1-userApp/app-taro/ios/build/DerivedData/Build/Products/Release-iphonesimulator/LotManager.app
+          script/dev.py build:userapp-shell-taro ios
+          app_path=frontend/userapp-shell-taro/ios/build/DerivedData/Build/Products/Release-iphonesimulator/LotManager.app
           test -d "$app_path"
           ditto -c -k --keepParent "$app_path" "$RUNNER_TEMP/$OUTPUT_NAME"
 
@@ -220,7 +220,7 @@ jobs:
         if: ${{ env.PUBLISH_RELEASE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: m4-1-userapp-ios
+          name: ${{ env.OUTPUT_NAME }}
           path: ${{ runner.temp }}/${{ env.OUTPUT_NAME }}
           if-no-files-found: error
 

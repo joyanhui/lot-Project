@@ -6,7 +6,8 @@
 
 - 主仓库 `main` 的 CI 先同步公开工作流，再按改动分发；同仓 PR 使用公开仓库 `main` 上的工作流，只触发检查。
 - `ci-platform-go.yml` 检查 Go/TS 业务错误码是否一致，并运行共享库、平台和设备模拟器的测试。完整 Protobuf 生成物可用 `script/dev.py gen:proto --check` 单独检查。
-- `ci-m4-1-userApp-taro.yml` 检查 M4-1 类型和微信小程序构建。`ci-frontend-publish.yml` 构建 WebUI 和运维前端；PR 只构建，`main` 推送才自动发布。
+- `ci-userapp-shell-taro.yml` 检查 `frontend/userapp-shell-taro/` 的类型和微信小程序构建。`ci-frontend-publish.yml` 构建 WebUI 和运维前端；PR 只构建，`main` 推送才自动发布。
+- 前端 CI 和发布从 `frontend/` 读取 Node.js、pnpm 版本及锁文件。
 
 ## 发布
 
