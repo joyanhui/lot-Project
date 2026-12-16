@@ -76,6 +76,7 @@ jobs:
             /build.zig.zon
             /m3/
             /script/check_device_zig.py
+            /script/package_syx_v7.py
             /script/install_ci_zig.sh
 
       - name: Install Zig 0.17.1
@@ -86,7 +87,7 @@ jobs:
           set -euo pipefail
           python3 script/check_device_zig.py
           cd dist/zig/bin
-          tar -czf syx-v7-firmware-unprovisioned.tar.gz device-rom.bin device-rom.elf
+          tar -czf syx-v7-firmware-unprovisioned.tar.gz syx-v7-{boot,a,b}.{bin,elf}
           tar -czf device-sim-linux-amd64.tar.gz device-sim
           sha256sum syx-v7-firmware-unprovisioned.tar.gz device-sim-linux-amd64.tar.gz > zig-device-assets.sha256
           sha256sum --check zig-device-assets.sha256
