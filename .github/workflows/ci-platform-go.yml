@@ -1,4 +1,4 @@
-name: CI Platform and Device Simulator
+name: CI Platform and Zig Devices
 
 on:
   workflow_dispatch:
@@ -44,10 +44,38 @@ jobs:
       - name: Check shared business error codes
         run: script/dev.py gen:contracts --check
 
-      - name: Test platform, shared library and device simulator
+      - name: Test platform and shared library
         env:
           CGO_ENABLED: "0"
         run: >-
           go test -mod=readonly -tags go_json -timeout=2m
           ./platform-golang-lib/... ./m0-platform-go/...
-          ./m3-ch32/dev-sim-only-client/...
+
+  verify-zig:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workspace
+    steps:
+      - name: Checkout Zig sources
+        uses: actions/checkout@v4
+        with:
+          repository: joyanhui/lot-aio
+          ref: ${{ inputs.source_ref || 'main' }}
+          token: ${{ secrets.TOKEN_GH }}
+          path: workspace
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /build.zig
+            /build.zig.zon
+            /m3/
+            /script/check_device_zig.py
+            /script/install_ci_zig.sh
+
+      - name: Install Zig 0.17.1
+        run: bash script/install_ci_zig.sh
+
+      - name: Build and verify syx-v7 firmware and Zig simulator
+        run: python3 script/check_device_zig.py

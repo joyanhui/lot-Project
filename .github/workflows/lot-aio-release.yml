@@ -52,6 +52,54 @@ jobs:
           gh release view "$RELEASE_TAG" -R "$PRIVATE_RELEASE_REPO" >/dev/null 2>&1 ||
             gh release create "$RELEASE_TAG" -R "$PRIVATE_RELEASE_REPO" --verify-tag --title "$RELEASE_TAG" --notes ""
 
+  build-zig-devices:
+    name: Build syx-v7 firmware and Linux Zig simulator
+    needs: prepare-private-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workspace
+    steps:
+      - name: Checkout lot-aio
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.PRIVATE_RELEASE_REPO }}
+          ref: ${{ inputs.source_ref }}
+          token: ${{ secrets.TOKEN_GH }}
+          path: workspace
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/script/gh-release.sh
+            /build.zig
+            /build.zig.zon
+            /m3/
+            /script/check_device_zig.py
+            /script/install_ci_zig.sh
+
+      - name: Install Zig 0.17.1
+        run: bash script/install_ci_zig.sh
+
+      - name: Verify and package device assets
+        run: |
+          set -euo pipefail
+          python3 script/check_device_zig.py
+          cd dist/zig/bin
+          tar -czf syx-v7-firmware-unprovisioned.tar.gz device-rom.bin device-rom.elf
+          tar -czf device-sim-linux-amd64.tar.gz device-sim
+          sha256sum syx-v7-firmware-unprovisioned.tar.gz device-sim-linux-amd64.tar.gz > zig-device-assets.sha256
+          sha256sum --check zig-device-assets.sha256
+
+      - name: Upload only to private release
+        if: ${{ env.PUBLISH_RELEASE == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GH }}
+        run: >-
+          bash .github/script/gh-release.sh upload "$RELEASE_TAG" "$PRIVATE_RELEASE_REPO"
+          dist/zig/bin/syx-v7-firmware-unprovisioned.tar.gz dist/zig/bin/device-sim-linux-amd64.tar.gz
+          dist/zig/bin/zig-device-assets.sha256
+
   build-linux:
     name: Build linux amd64
     needs: prepare-private-release
