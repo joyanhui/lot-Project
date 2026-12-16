@@ -46,6 +46,8 @@ jobs:
           sparse-checkout: |
             /*
             !/inlet管理/
+            !/certs/
+            !/inlet/
 
       - name: Setup Node
         uses: actions/setup-node@v4

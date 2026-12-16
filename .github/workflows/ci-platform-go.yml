@@ -34,6 +34,8 @@ jobs:
           sparse-checkout: |
             /*
             !/inlet管理/
+            !/certs/
+            !/inlet/
 
       - name: Setup Go
         uses: actions/setup-go@v5
