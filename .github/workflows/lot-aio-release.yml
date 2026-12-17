@@ -31,9 +31,6 @@ env:
   PRIVATE_RELEASE_REPO: joyanhui/lot-aio
   PUBLISH_RELEASE: ${{ inputs.publish_release }}
   RELEASE_TAG: ${{ inputs.release_tag }}
-  LOT_WEBUI_INLET_PUBLIC_KEY: ${{ vars.LOT_WEBUI_INLET_PUBLIC_KEY }}
-  LOT_WEBUI_INLET_DEPLOYMENT: ${{ vars.LOT_WEBUI_INLET_DEPLOYMENT }}
-  LOT_WEBUI_INLET_MIN_REVISION: ${{ vars.LOT_WEBUI_INLET_MIN_REVISION }}
 
 jobs:
   prepare-private-release:
@@ -78,6 +75,7 @@ jobs:
             /build.zig
             /build.zig.zon
             /m3/
+            /inlet管理/artifacts/inlet-device.txt
             /script/check_device_zig.py
             /script/package_syx_v7.py
             /script/install_ci_zig.sh
@@ -122,7 +120,6 @@ jobs:
             /*
             !/inlet管理/
             !/certs/
-            !/inlet/
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -141,8 +138,6 @@ jobs:
           cache-dependency-path: workspace/**/go.sum
 
       - name: Build via dev.py build:package
-        env:
-          LOT_REQUIRE_WEBUI_INLET_PUBLIC_KEY: "1"
         working-directory: workspace
         shell: bash
         run: script/dev.py build:package x86_64
@@ -181,9 +176,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/inlet管理/
+            !/inlet管理/*
+            /inlet管理/artifacts/inlet-userapp.json
             !/certs/
-            !/inlet/
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -211,8 +206,6 @@ jobs:
             ndk;25.1.8937393
 
       - name: Build RN Android APK
-        env:
-          LOT_REQUIRE_WEBUI_INLET_PUBLIC_KEY: "1"
         working-directory: workspace
         run: script/dev.py build:userapp-shell-taro android
 
@@ -254,9 +247,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/inlet管理/
+            !/inlet管理/*
+            /inlet管理/artifacts/inlet-userapp.json
             !/certs/
-            !/inlet/
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -269,8 +262,6 @@ jobs:
           package_json_file: workspace/frontend/package.json
 
       - name: Build RN iOS simulator app and package ipa
-        env:
-          LOT_REQUIRE_WEBUI_INLET_PUBLIC_KEY: "1"
         working-directory: workspace
         shell: bash
         run: |

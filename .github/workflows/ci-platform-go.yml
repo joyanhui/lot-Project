@@ -35,7 +35,6 @@ jobs:
             /*
             !/inlet管理/
             !/certs/
-            !/inlet/
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -73,6 +72,7 @@ jobs:
             /build.zig
             /build.zig.zon
             /m3/
+            /inlet管理/artifacts/inlet-device.txt
             /script/check_device_zig.py
             /script/package_syx_v7.py
             /script/install_ci_zig.sh
