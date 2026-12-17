@@ -10,12 +10,7 @@
       (() => {
         let theme = null;
         try {
-          let scheme = localStorage.getItem('lot-ui-scheme');
-          if (!scheme) {
-            const raw = localStorage.getItem('ui');
-            const legacyTheme = raw ? JSON.parse(raw)?.state?.theme : null;
-            scheme = legacyTheme === 'light' ? 'classic-light' : legacyTheme === 'dark' ? 'classic-dark' : 'auto';
-          }
+          const scheme = localStorage.getItem('lot-ui-scheme');
           if (scheme === 'classic-light') {
             theme = 'light';
           } else if (scheme === 'classic-dark') {
@@ -27,7 +22,7 @@
         } catch {  }
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-CJhIIqO-.js"></script>
+    <script type="module" crossorigin src="./assets/index-Bk8OCvXI.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-CbXtAM7H.js">
     <link rel="stylesheet" crossorigin href="./assets/index-CoN79LaY.css">
   </head>

@@ -12,7 +12,7 @@ body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify
 <div>页面跳转中…</div>
 <script>
 (function () {
-  var known = ["ops-ui", "web-ui"];
+  var known = ["ops-ui", "webapp-ui"];
   var segs = (location.pathname || "/").split("/").filter(Boolean);
   for (var i = 0; i < segs.length; i++) {
     if (known.indexOf(segs[i]) !== -1) {
