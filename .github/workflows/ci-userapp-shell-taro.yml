@@ -30,9 +30,10 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/inlet管理/*
-            /inlet管理/artifacts/inlet-userapp.json
-            !/certs/
+            !/inlet管理/
+            !/core-resources/inlet-artifacts/*
+            /core-resources/inlet-artifacts/inlet-userapp.json
+            !/core-resources/certs_crypto/
 
       - name: Setup Node
         uses: actions/setup-node@v4

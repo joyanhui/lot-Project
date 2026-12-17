@@ -14,7 +14,7 @@
 - `lot-aio-release.yml` 必须在公开仓库启用。从 `source_ref` 构建，`release_tag` 标识版本；`publish_release` 控制是否上传私有 Release，发布 tag 须已存在。源码访问及发布凭据由 `TOKEN_GH` 提供。
 - Linux job 在 Ubuntu 24.04 运行 `script/dev.py build:package x86_64`（含平台配置校验），再检查压缩包的 SHA-256。
 - 私有仓库 `joyanhui/lot-aio` 的 Release 接收 `linux_amd64.tar.gz` 和校验文件。包内含唯一的 `m0-platform-go` 可执行文件、webapp-ui 静态文件、数据库迁移工具与 SQL。运行配置由部署方提供。`arm64` 可本地构建。
-- 固件、App 和小程序从 `inlet管理/artifacts/` 读取各自的入口文件。
+- 固件、App 和小程序从 `core-resources/inlet-artifacts/` 读取各自的入口文件。
 - Android APK 和 iOS Simulator `.app.ipa` 使用各自平台的构建流程。运维前端通过独立静态站工作流发布。
 - `script/dev.py release:tag <tag>` 创建并推送发行标签。`v*` 标签触发根工作流分发正式发布。手动运行根发布工作流只验证构建，不创建 Release 或上传产物。
 

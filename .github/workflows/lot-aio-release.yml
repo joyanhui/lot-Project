@@ -75,7 +75,7 @@ jobs:
             /build.zig
             /build.zig.zon
             /m3/
-            /inlet管理/artifacts/inlet-device.txt
+            /core-resources/inlet-artifacts/inlet-device.txt
             /script/check_device_zig.py
             /script/package_syx_v7.py
             /script/install_ci_zig.sh
@@ -119,7 +119,7 @@ jobs:
           sparse-checkout: |
             /*
             !/inlet管理/
-            !/certs/
+            !/core-resources/certs_crypto/
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -176,9 +176,10 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/inlet管理/*
-            /inlet管理/artifacts/inlet-userapp.json
-            !/certs/
+            !/inlet管理/
+            !/core-resources/inlet-artifacts/*
+            /core-resources/inlet-artifacts/inlet-userapp.json
+            !/core-resources/certs_crypto/
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -247,9 +248,10 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/inlet管理/*
-            /inlet管理/artifacts/inlet-userapp.json
-            !/certs/
+            !/inlet管理/
+            !/core-resources/inlet-artifacts/*
+            /core-resources/inlet-artifacts/inlet-userapp.json
+            !/core-resources/certs_crypto/
 
       - name: Set up Node
         uses: actions/setup-node@v4
