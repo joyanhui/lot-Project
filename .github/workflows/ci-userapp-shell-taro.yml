@@ -29,11 +29,37 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/inlet管理/
-            !/core-resources/inlet-artifacts/*
+            /frontend/.tool-versions
+            /frontend/package.json
+            /frontend/pnpm-workspace.yaml
+            /frontend/pnpm-lock.yaml
+            /frontend/tsconfig.base.json
+            /frontend/ops-ui/package.json
+            /frontend/typescript-lib/package.json
+            /frontend/userapp-shell-taro/package.json
+            /frontend/webapp-ui/package.json
+            /frontend/typescript-lib/tsconfig.json
+            /frontend/typescript-lib/src/
+            /frontend/userapp-shell-taro/tsconfig.json
+            /frontend/userapp-shell-taro/.eslintrc
+            /frontend/userapp-shell-taro/babel.config.js
+            /frontend/userapp-shell-taro/config/
+            /frontend/userapp-shell-taro/src/
+            /frontend/userapp-shell-taro/types/
+            /frontend/userapp-shell-taro/project.config.json
             /core-resources/inlet-artifacts/inlet-userapp.json
-            !/core-resources/certs_crypto/
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
 
       - name: Setup Node
         uses: actions/setup-node@v4

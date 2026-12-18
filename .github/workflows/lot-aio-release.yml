@@ -75,6 +75,18 @@ jobs:
             /build.zig
             /build.zig.zon
             /m3/
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
             /core-resources/inlet-artifacts/inlet-device.txt
             /script/check_device_zig.py
             /script/package_syx_v7.py
@@ -117,9 +129,44 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/inlet管理/
-            !/core-resources/certs_crypto/
+            /go.work
+            /go.work.sum
+            /m0-platform-go/
+            /platform-golang-lib/
+            /frontend/.tool-versions
+            /frontend/package.json
+            /frontend/pnpm-workspace.yaml
+            /frontend/pnpm-lock.yaml
+            /frontend/tsconfig.base.json
+            /frontend/ops-ui/package.json
+            /frontend/typescript-lib/package.json
+            /frontend/userapp-shell-taro/package.json
+            /frontend/webapp-ui/package.json
+            /frontend/typescript-lib/tsconfig.json
+            /frontend/typescript-lib/src/
+            /frontend/webapp-ui/index.html
+            /frontend/webapp-ui/vite.config.ts
+            /frontend/webapp-ui/tsconfig.json
+            /frontend/webapp-ui/public/robots.txt
+            /frontend/webapp-ui/src/
+            /core-resources/db-migrations/*.sql
+            /core-resources/db-migrations/migrate.py
+            /core-resources/db-migrations/README.md
+            /script/dev.py
+            /script/check_public_output.py
+            /.github/script/gh-release.sh
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -175,11 +222,51 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/inlet管理/
-            !/core-resources/inlet-artifacts/*
+            /frontend/.tool-versions
+            /frontend/package.json
+            /frontend/pnpm-workspace.yaml
+            /frontend/pnpm-lock.yaml
+            /frontend/tsconfig.base.json
+            /frontend/ops-ui/package.json
+            /frontend/typescript-lib/package.json
+            /frontend/userapp-shell-taro/package.json
+            /frontend/webapp-ui/package.json
+            /frontend/typescript-lib/tsconfig.json
+            /frontend/typescript-lib/src/
+            /frontend/userapp-shell-taro/tsconfig.json
+            /frontend/userapp-shell-taro/.eslintrc
+            /frontend/userapp-shell-taro/babel.config.js
+            /frontend/userapp-shell-taro/config/
+            /frontend/userapp-shell-taro/src/
+            /frontend/userapp-shell-taro/types/
+            /frontend/userapp-shell-taro/project.config.json
             /core-resources/inlet-artifacts/inlet-userapp.json
-            !/core-resources/certs_crypto/
+            /frontend/userapp-shell-taro/index.js
+            /frontend/userapp-shell-taro/metro.config.js
+            /frontend/userapp-shell-taro/android/build.gradle
+            /frontend/userapp-shell-taro/android/settings.gradle
+            /frontend/userapp-shell-taro/android/gradle.properties
+            /frontend/userapp-shell-taro/android/gradlew
+            /frontend/userapp-shell-taro/android/gradle/wrapper/
+            /frontend/userapp-shell-taro/android/app/build.gradle
+            /frontend/userapp-shell-taro/android/app/proguard-rules.pro
+            /frontend/userapp-shell-taro/android/app/src/
+            /script/dev.py
+            /script/check_public_output.py
+            /.github/script/gh-release.sh
+            /script/dev_bash/fetch_android_signing.py
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -206,9 +293,41 @@ jobs:
             build-tools;34.0.0
             ndk;25.1.8937393
 
+      - name: Install frontend dependencies
+        working-directory: workspace/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare Android signing material
+        working-directory: workspace
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TOKEN_GH }}
+        run: |
+          set -euo pipefail
+          source_commit="$(git rev-parse HEAD)"
+          if ! gh api --method GET --raw-field ref="$source_commit" \
+            -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$PRIVATE_RELEASE_REPO/contents/cfg.lot.v3.lua" 2>/dev/null |
+            python3 script/dev_bash/fetch_android_signing.py - "$RUNNER_TEMP/lot-android-signing"; then
+            echo '::error::Cannot prepare Android signing material'
+            exit 1
+          fi
+
       - name: Build RN Android APK
         working-directory: workspace
-        run: script/dev.py build:userapp-shell-taro android
+        shell: bash
+        run: LOT_ANDROID_SIGNING_DIR="$RUNNER_TEMP/lot-android-signing" script/dev.py build:userapp-shell-taro android
+
+      - name: Remove temporary Android signing material
+        if: ${{ always() }}
+        shell: bash
+        run: rm -rf -- "$RUNNER_TEMP/lot-android-signing"
+
+      - name: Check APKs before public upload
+        if: ${{ env.PUBLISH_RELEASE == 'true' }}
+        working-directory: workspace
+        shell: bash
+        run: python3 script/check_public_output.py frontend/userapp-shell-taro/android/app/build/outputs/apk/release/*.apk
 
       - name: Upload artifact
         if: ${{ env.PUBLISH_RELEASE == 'true' }}
@@ -247,11 +366,50 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/inlet管理/
-            !/core-resources/inlet-artifacts/*
+            /frontend/.tool-versions
+            /frontend/package.json
+            /frontend/pnpm-workspace.yaml
+            /frontend/pnpm-lock.yaml
+            /frontend/tsconfig.base.json
+            /frontend/ops-ui/package.json
+            /frontend/typescript-lib/package.json
+            /frontend/userapp-shell-taro/package.json
+            /frontend/webapp-ui/package.json
+            /frontend/typescript-lib/tsconfig.json
+            /frontend/typescript-lib/src/
+            /frontend/userapp-shell-taro/tsconfig.json
+            /frontend/userapp-shell-taro/.eslintrc
+            /frontend/userapp-shell-taro/babel.config.js
+            /frontend/userapp-shell-taro/config/
+            /frontend/userapp-shell-taro/src/
+            /frontend/userapp-shell-taro/types/
+            /frontend/userapp-shell-taro/project.config.json
             /core-resources/inlet-artifacts/inlet-userapp.json
-            !/core-resources/certs_crypto/
+            /frontend/userapp-shell-taro/index.js
+            /frontend/userapp-shell-taro/metro.config.js
+            /frontend/userapp-shell-taro/ios/Podfile
+            /frontend/userapp-shell-taro/ios/.xcode.env
+            /frontend/userapp-shell-taro/ios/taroDemo/
+            /frontend/userapp-shell-taro/ios/taroDemoTests/
+            /frontend/userapp-shell-taro/ios/taroDemo.xcodeproj/project.pbxproj
+            /frontend/userapp-shell-taro/ios/taroDemo.xcodeproj/xcshareddata/xcschemes/LotManager.xcscheme
+            /frontend/userapp-shell-taro/ios/taroDemo.xcworkspace/contents.xcworkspacedata
+            /frontend/userapp-shell-taro/ios/assets/
+            /script/dev.py
+            /script/check_public_output.py
+            /.github/script/gh-release.sh
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -272,6 +430,11 @@ jobs:
           app_path=frontend/userapp-shell-taro/ios/build/DerivedData/Build/Products/Release-iphonesimulator/LotManager.app
           test -d "$app_path"
           ditto -c -k --keepParent "$app_path" "$RUNNER_TEMP/$OUTPUT_NAME"
+
+      - name: Check iOS package before public upload
+        if: ${{ env.PUBLISH_RELEASE == 'true' }}
+        working-directory: workspace
+        run: python3 script/check_public_output.py "$RUNNER_TEMP/$OUTPUT_NAME"
 
       - name: Upload artifact
         if: ${{ env.PUBLISH_RELEASE == 'true' }}

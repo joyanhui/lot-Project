@@ -7,14 +7,6 @@ on:
         description: "要发布的 lot-aio ref（分支 / tag / commit SHA）"
         required: false
         default: "main"
-      target_repo:
-        description: "目标仓库（Pages 分支所在）"
-        required: false
-        default: "joyanhui/lot-Project"
-      branch:
-        description: "目标分支（GitHub Pages source）"
-        required: false
-        default: "dist-frontend"
       publish:
         description: "推送到 Pages 分支；关闭时只构建"
         type: boolean
@@ -30,9 +22,6 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      TARGET_REPO: ${{ github.event.inputs.target_repo || 'joyanhui/lot-Project' }}
-      BRANCH: ${{ github.event.inputs.branch || 'dist-frontend' }}
     steps:
       - name: Checkout private workspace
         uses: actions/checkout@v4
@@ -44,9 +33,43 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/inlet管理/
-            !/core-resources/certs_crypto/
+            /frontend/.tool-versions
+            /frontend/package.json
+            /frontend/pnpm-workspace.yaml
+            /frontend/pnpm-lock.yaml
+            /frontend/tsconfig.base.json
+            /frontend/ops-ui/package.json
+            /frontend/typescript-lib/package.json
+            /frontend/userapp-shell-taro/package.json
+            /frontend/webapp-ui/package.json
+            /frontend/typescript-lib/tsconfig.json
+            /frontend/typescript-lib/src/
+            /frontend/webapp-ui/index.html
+            /frontend/webapp-ui/vite.config.ts
+            /frontend/webapp-ui/tsconfig.json
+            /frontend/webapp-ui/public/robots.txt
+            /frontend/webapp-ui/src/
+            /frontend/ops-ui/index.html
+            /frontend/ops-ui/vite.config.ts
+            /frontend/ops-ui/tsconfig.json
+            /frontend/ops-ui/public/favicon.svg
+            /frontend/ops-ui/src/
+            /frontend/icon/favicon.ico
+            /script/dev.py
+            /script/dev_bash/publish_frontend.py
+            /script/check_public_output.py
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -63,17 +86,13 @@ jobs:
         shell: bash
         run: pnpm install --frozen-lockfile
 
-      - name: Publish frontends to Pages branch via dev.py
+      - name: Build and check static files
         working-directory: workspace
-        shell: bash
+        run: python3 script/dev_bash/publish_frontend.py --output "$RUNNER_TEMP/lot-pages"
+
+      - name: Publish static files to Pages
+        if: ${{ inputs.publish }}
+        working-directory: workspace
         env:
-          GIT_TOKEN: ${{ inputs.publish && secrets.TOKEN_GH || '' }}
-          SKIP_PUSH: ${{ inputs.publish && '0' || '1' }}
-        run: |
-          set -euo pipefail
-          # resolve the full commit for the requested source ref
-          FULL_REF="$(git rev-parse HEAD)"
-          SHORT_REF="${FULL_REF:0:12}"
-          echo "publishing ${FULL_REF} (${SHORT_REF}) -> ${TARGET_REPO}@${BRANCH}"
-          GIT_COMMIT_HASH="${SHORT_REF}" script/dev.py build:frontend-publish \
-            "${TARGET_REPO}" "${BRANCH}"
+          GIT_TOKEN: ${{ secrets.TOKEN_GH }}
+        run: python3 script/dev_bash/publish_frontend.py --publish-dir "$RUNNER_TEMP/lot-pages"

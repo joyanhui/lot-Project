@@ -32,9 +32,24 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/inlet管理/
-            !/core-resources/certs_crypto/
+            /go.work
+            /go.work.sum
+            /m0-platform-go/
+            /platform-golang-lib/
+            /script/dev.py
+            /frontend/typescript-lib/src/generated/error-codes.ts
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -72,6 +87,18 @@ jobs:
             /build.zig
             /build.zig.zon
             /m3/
+            !**/.env*
+            !**/.dev.vars*
+            !**/cfg.lot.v3.lua
+            !**/cfg_inlet.json5
+            !**/project.private.config.json
+            !**/.npmrc
+            !**/*.pem
+            !**/*.key
+            !**/*.p12
+            !**/*.pfx
+            !**/*.keystore
+            !**/*.jks
             /core-resources/inlet-artifacts/inlet-device.txt
             /script/check_device_zig.py
             /script/package_syx_v7.py
