@@ -4,7 +4,8 @@
 
 ## CI
 
-- 主仓库 `main` 先同步公开工作流，再按改动触发任务。同仓 PR 使用公开仓库 `main` 上的工作流，只运行检查。
+- 私有仓库按改动范围选择检查：Go 平台、Zig 设备、Web 和 Taro 各自运行；共享前端依赖触发 Web 和 Taro，API 契约还会触发 Go。仅改 Markdown 不触发构建。
+- `main` 需要更新公开文件或转发检查时，先同步白名单文件。同仓 PR 只运行检查，不同步、不发布；外部 PR 不触发跨仓库检查。
 - `ci-platform-go.yml` 检查共享错误码，运行 Go 共享库、平台和设备相关测试。用 `script/dev.py gen:proto --check` 单独校验 Protobuf 生成物。
 - `ci-userapp-shell-taro.yml` 检查类型和 ESLint，构建 H5 和小程序。
 
