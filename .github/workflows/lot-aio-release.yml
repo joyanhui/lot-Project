@@ -98,11 +98,8 @@ jobs:
       - name: Verify and package device assets
         run: |
           set -euo pipefail
-          python3 script/check_device_zig.py
+          python3 script/check_device_zig.py --package-release-assets
           cd dist/zig/bin
-          tar -czf syx-v7-firmware-unprovisioned.tar.gz syx-v7-{boot,a,b}.{bin,elf} syx-v7-shared.bin
-          tar -czf device-sim-linux-amd64.tar.gz device-sim
-          sha256sum syx-v7-firmware-unprovisioned.tar.gz device-sim-linux-amd64.tar.gz > zig-device-assets.sha256
           sha256sum --check zig-device-assets.sha256
 
       - name: Upload only to private release

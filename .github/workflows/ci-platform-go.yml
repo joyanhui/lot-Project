@@ -94,6 +94,11 @@ jobs:
             /build.zig
             /build.zig.zon
             /m3/
+            /go.work
+            /go.work.sum
+            /m0-platform-go/
+            /platform-golang-lib/
+            /core-resources/db-migrations/V001__baseline.sql
             !**/.env*
             !**/.dev.vars*
             !**/cfg.lua
@@ -111,8 +116,42 @@ jobs:
             /script/package_syx_v7.py
             /script/install_ci_zig.sh
 
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: workspace/go.work
+          cache-dependency-path: workspace/**/go.sum
+
       - name: Install Zig 0.17.1
         run: bash script/install_ci_zig.sh
 
       - name: Build and verify syx-v7 firmware and Zig simulator
         run: python3 script/check_device_zig.py
+
+      - name: Test Zig TCP registration against isolated PostgreSQL
+        env:
+          CGO_ENABLED: "0"
+          PGUSER: lot_test
+          PGDATABASE: postgres
+        run: |
+          set -euo pipefail
+          if pg_ctl_path="$(command -v pg_ctl)"; then
+            pg_bin="$(dirname "$pg_ctl_path")"
+          else
+            pg_bin="$(pg_config --bindir)"
+          fi
+          db_dir="$(mktemp -d "$RUNNER_TEMP/lot-registration.XXXXXX")"
+          export PGHOST="$db_dir"
+          cleanup() {
+            if [[ -f "$db_dir/data/postmaster.pid" ]]; then
+              "$pg_bin/pg_ctl" -D "$db_dir/data" -m immediate -w stop
+            fi
+            rm -rf "$db_dir"
+          }
+          trap cleanup EXIT
+          "$pg_bin/initdb" -D "$db_dir/data" --username="$PGUSER" --auth-local=trust --auth-host=reject > "$db_dir/init.log"
+          "$pg_bin/pg_ctl" -D "$db_dir/data" -l "$db_dir/server.log" -o "-c listen_addresses='' -k '$PGHOST' -c timezone=UTC" -w start
+          "$pg_bin/psql" -X -v ON_ERROR_STOP=1 -f core-resources/db-migrations/V001__baseline.sql > "$db_dir/schema.log"
+          LOT_TEST_REGISTRATION_DB="postgresql://$PGUSER@localhost/$PGDATABASE?host=$PGHOST&sslmode=disable" \
+          LOT_TEST_DEVICE_SIM="$PWD/dist/zig/bin/device-sim" \
+            go test -mod=readonly -tags go_json -count=1 -run '^TestZigTCPRegistration$' ./m0-platform-go
