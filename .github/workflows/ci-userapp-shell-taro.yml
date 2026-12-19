@@ -50,7 +50,7 @@ jobs:
             /core-resources/inlet-artifacts/inlet-userapp.json
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc

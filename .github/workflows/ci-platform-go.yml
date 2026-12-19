@@ -46,7 +46,7 @@ jobs:
             /frontend/typescript-lib/src/generated/error-codes.ts
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc
@@ -96,7 +96,7 @@ jobs:
             /m3/
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc

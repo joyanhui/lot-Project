@@ -60,7 +60,7 @@ jobs:
             /script/check_public_output.py
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc

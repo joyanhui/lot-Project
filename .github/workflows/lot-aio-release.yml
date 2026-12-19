@@ -77,7 +77,7 @@ jobs:
             /m3/
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc
@@ -149,7 +149,7 @@ jobs:
             /frontend/webapp-ui/tsconfig.json
             /frontend/webapp-ui/public/robots.txt
             /frontend/webapp-ui/src/
-            /core-resources/db-migrations/*.sql
+            /core-resources/db-migrations/V001__baseline.sql
             /core-resources/db-migrations/migrate.py
             /core-resources/db-migrations/README.md
             /script/dev.py
@@ -157,7 +157,7 @@ jobs:
             /.github/script/gh-release.sh
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc
@@ -257,7 +257,7 @@ jobs:
             /script/dev_bash/fetch_android_signing.py
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc
@@ -307,7 +307,7 @@ jobs:
           source_commit="$(git rev-parse HEAD)"
           if ! gh api --method GET --raw-field ref="$source_commit" \
             -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$PRIVATE_RELEASE_REPO/contents/cfg.lot.v3.lua" 2>/dev/null |
+            "repos/$PRIVATE_RELEASE_REPO/contents/cfg.lua" 2>/dev/null |
             python3 script/dev_bash/fetch_android_signing.py - "$RUNNER_TEMP/lot-android-signing"; then
             echo '::error::Cannot prepare Android signing material'
             exit 1
@@ -400,7 +400,7 @@ jobs:
             /.github/script/gh-release.sh
             !**/.env*
             !**/.dev.vars*
-            !**/cfg.lot.v3.lua
+            !**/cfg.lua
             !**/cfg_inlet.json5
             !**/project.private.config.json
             !**/.npmrc
